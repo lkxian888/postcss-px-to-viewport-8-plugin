@@ -45,6 +45,13 @@ export const declarationExists = (decls: ParentExtendType[], prop: string, value
   });
 };
 
+export const isInclude = (reg: RegExp, file: string) => {
+  if (Object.prototype.toString.call(reg) !== '[object RegExp]') {
+    throw new Error('options.include should be RegExp.');
+  }
+  return file.match(reg) !== null;
+};
+
 export const validateParams = (params: string, mediaQuery: boolean) => {
   return !params || (params && mediaQuery);
 };
