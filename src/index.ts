@@ -7,6 +7,7 @@ import {
   declarationExists,
   getUnit,
   isExclude,
+  isInclude,
   validateParams,
 } from './utils';
 import objectAssign from 'object-assign';
@@ -48,13 +49,33 @@ const postcssPxToViewport = (options: OptionType) => {
       css.walkRules((rule: RuleType) => {
         // Add exclude option to ignore some files like 'node_modules'
         const file = rule.source?.input.file || '';
+        
+        // Handle include option - only process files that match include patterns
+        // If file path is empty (e.g., for dynamically generated CSS like Tailwind JIT),
+        // skip include check to allow processing
+        if (opts.include && file) {
+          if (Object.prototype.toString.call(opts.include) === '[object RegExp]') {
+            if (!isInclude(opts.include as RegExp, file)) return;
+          } else if (opts.include instanceof Array) {
+            let isMatched = false;
+            for (let i = 0; i < opts.include.length; i++) {
+              if (isInclude(opts.include[i], file)) {
+                isMatched = true;
+                break;
+              }
+            }
+            if (!isMatched) return;
+          } else {
+            throw new Error('options.include should be RegExp or Array.');
+          }
+        }
+        
+        // Handle exclude option - skip files that match exclude patterns
+        // If file path is empty, skip exclude check to allow processing
         if (opts.exclude && file) {
           if (Object.prototype.toString.call(opts.exclude) === '[object RegExp]') {
             if (isExclude(opts.exclude as RegExp, file)) return;
-          } else if (
-            // Object.prototype.toString.call(opts.exclude) === '[object Array]' &&
-            opts.exclude instanceof Array
-          ) {
+          } else if (opts.exclude instanceof Array) {
             for (let i = 0; i < opts.exclude.length; i++) {
               if (isExclude(opts.exclude[i], file)) return;
             }
